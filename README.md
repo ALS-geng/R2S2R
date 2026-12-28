@@ -1,8 +1,17 @@
 # R2S2R reconstruction
 
+English · [简体中文](README.zh-CN.md)
+
 Build a rigid tabletop scene from a single calibrated RGB-D view. Each exported body includes a visual mesh, convex collision parts, metric pose, material and mass. A CPU PhysX check verifies the assembled scene at rest.
 
 **0.1.0rc2.** This candidate uses Qwen4 for local discovery. It limits nonuniform scaling in generated shapes and rechecks any proposed rest-pose changes against the input image and depth. Results from the earlier release do not transfer to this version.
+
+## Pipeline overview
+
+1. **Identify objects.** Supply an inventory and masks, or run [discovery](docs/discovery.md). Qwen predicts boxes and shape families, SAM2 segments each instance, and depth can reveal missed regions.
+2. **Recover metric observations.** [Preparation](src/r2s2r/prepare.py) uses camera calibration to turn depth pixels into 3D points in world coordinates. It reads or estimates the tabletop plane and extracts each object's points using its mask.
+3. **Reconstruct each object.** [Routing](src/r2s2r/routes.py) selects a method by shape. For example, a box gets a fitted cuboid, an open bowl gets a hollow template, and an irregular toy gets a SAM 3D mesh aligned to the measured depth and silhouette.
+4. **Assemble and verify.** Each object gets a visual mesh and convex collision parts. [Scene validation](src/r2s2r/validate.py) checks stability in PhysX and projects proposed pose changes back into the camera view to compare them with the original masks and depth. Read the final poses and verification status from `scenes/<key>/physics-manifest.json`.
 
 ## Start here
 
